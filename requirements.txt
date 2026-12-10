@@ -1,0 +1,15 @@
+numpy>=2.0
+pandas>=2.2
+scipy>=1.13
+matplotlib>=3.10
+requests>=2.32
+statsmodels>=0.15
+holidays>=0.110
+pytest>=8.0
+jupyter>=1.0
+nbclient>=0.10
+# QuantLib se usa solo en las pruebas, como referencia independiente.
+QuantLib>=1.36
+# Clientes de datos y funciones comunes del repositorio Data_Science_Aplicado.
+dsaplicado @ git+https://github.com/yerkocp28/Data_Science_Aplicado.git
+-e .

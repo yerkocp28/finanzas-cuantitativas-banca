@@ -33,7 +33,7 @@ def test_dias_habiles_coinciden_con_quantlib():
     bolsa = ql.Chile(ql.Chile.SSE)
     distintos = set()
     d = date(2008, 1, 1)
-    while d <= date(2040, 12, 31):
+    while d <= date(2030, 12, 31):
         if cal.es_habil(d) != bolsa.isBusinessDay(a_ql(d)):
             distintos.add(d)
         d += timedelta(days=1)

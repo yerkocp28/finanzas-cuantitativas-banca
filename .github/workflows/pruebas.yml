@@ -25,4 +25,4 @@ jobs:
       - name: Ejecutar notebooks de punta a punta
         run: |
           jupyter nbconvert --to notebook --execute --output-dir /tmp/notebooks \
-            --ExecutePreprocessor.timeout=1800 01_curvas/*.ipynb
+            --ExecutePreprocessor.timeout=1800 01_curvas/*.ipynb 02_inflacion/*.ipynb

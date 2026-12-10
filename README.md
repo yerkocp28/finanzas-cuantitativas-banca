@@ -9,7 +9,7 @@ El hilo conductor es una cartera de tesorería: primero la curva con que se valo
 | # | Proyecto | Estado | Pregunta |
 |---|---|---|---|
 | 01 | [Curvas de descuento en pesos, UF y dólares](01_curvas/01_curvas_de_descuento.ipynb) | Listo | ¿Con qué curva se valoriza y cuánto cambia el valor según cómo se construya? |
-| 02 | Inflación implícita y descalce en UF | Planificado | ¿Cuánta inflación descuenta el mercado y cuánto gana o pierde un banco por su posición en UF? |
+| 02 | [Inflación implícita y descalce en UF](02_inflacion/01_inflacion_y_descalce_uf.ipynb) | Listo | ¿Cuánta inflación descuenta el mercado y cuánto gana o pierde un banco por su posición en UF? |
 | 03 | Valorización de la cartera y explicación del resultado | Planificado | ¿Por qué la cartera de tesorería ganó o perdió hoy? |
 | 04 | Capital por riesgo de mercado: FRTB estándar frente a ES | Planificado | ¿Cuánto capital consume la cartera de negociación? |
 | 05 | La opción de prepago hipotecario | Planificado | ¿Cuánto vale la opción de prepago que el banco entrega al deudor? |
@@ -23,13 +23,19 @@ El hilo conductor es una cartera de tesorería: primero la curva con que se valo
 
 ![Forwards según el método de interpolación](01_curvas/figuras/interpolacion_forwards.png)
 
+**Inflación y descalce en UF.** El mercado descuenta 3,35% de inflación para el próximo año, y su compensación fue el mejor pronóstico de la UF a un año desde 2009, aunque sin diferencias significativas con la encuesta del Banco Central. Con los estados financieros por banco, el margen revela una posición neta en UF de cerca de 5% de los activos del sistema: cada punto de inflación no anticipada mueve su ROE en 0,55 puntos, y en Banco de Chile y Consorcio, en más de 1.
+
+![Posición neta en UF por banco](02_inflacion/figuras/descalce_bancos.png)
+
 ## Estructura
 
 ```
 ├── 01_curvas/            curvas de descuento: notebook, figuras y resumen
+├── 02_inflacion/         inflación implícita y descalce en UF de los bancos
 ├── src/cuantbanca/       paquete compartido
 │   ├── calendario.py     feriados de Chile, días hábiles, calendario de pagos, UF diaria e índice cámara
 │   ├── curvas.py         bootstrapping, interpolación, swap cámara, bonos del Tesoro y Nelson-Siegel-Svensson
+│   ├── inflacion.py      compensación inflacionaria, UF forward, flujos mensuales y posición neta en UF
 │   └── datos.py          descarga y caché del Banco Central, FRED y la Reserva Federal
 ├── tests/                pruebas contra QuantLib, el Banco Central y la Reserva Federal
 └── datos/                datos públicos en caché para reproducir los resultados
@@ -62,7 +68,7 @@ QuantLib se usa solo como referencia en las pruebas y en la validación del note
 
 ## Fuentes de datos
 
-- **Base de Datos Estadísticos del Banco Central de Chile.** Tasas swap promedio cámara en pesos y en UF, compensación inflacionaria forward, TPM y tasa interbancaria.
+- **Base de Datos Estadísticos del Banco Central de Chile.** Tasas swap promedio cámara en pesos y en UF, compensación inflacionaria forward, TPM, tasa interbancaria, UF diaria, IPC, Encuesta de Expectativas Económicas y estados financieros mensuales por banco con datos de la CMF.
 - **FRED.** Rendimientos par a plazo constante del Tesoro de EE.UU., de la Reserva Federal de St. Louis.
 - **Reserva Federal.** Curva Svensson del Tesoro de Gürkaynak, Sack y Wright, publicada por su equipo de investigación.
 - **Convenciones de mercado.** Fichas de swaps latinoamericanos de [CME](https://www.cmegroup.com/clearing/files/latin-american-swaps-detail.pdf) y manual de mercados emergentes de [Citi](https://citibank.com/icg/sa/flippingbook/2023/Emerging-Markets-Rates-and-Currencies-Handbook-2023/193).

@@ -12,7 +12,7 @@ variable de entorno BCCH_TOKEN o en un archivo .env en la raíz del repositorio.
 from __future__ import annotations
 
 import io
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -38,6 +38,19 @@ COMPENSACION_SWAP = {
     "F022.SWFW.TAS.E1X1.Z.Z.D": "1en1", "F022.SWFW.TAS.E3X2.Z.Z.D": "3en2", "F022.SWFW.TAS.E5X5.Z.Z.D": "5en5",
 }
 TASAS_CORTAS = {"F022.TPM.TIN.D001.NO.Z.D": "tpm", "F022.TIB.TIP.D001.NO.Z.D": "tib"}
+UF_DIARIA = {"F073.UFF.PRE.Z.D": "uf"}
+# IPC mensual y mediana de la Encuesta de Expectativas Económicas (inflación a 12 meses en 11 y 23 meses).
+PRECIOS = {"F074.IPC.VAR.Z.Z.C.M": "ipc_mensual", "F089.IPC.V12.14.M": "eee_11m", "F089.IPC.V12.15.M": "eee_23m"}
+
+# Estados financieros mensuales por banco que el Banco Central publica con datos de la CMF.
+# Los resultados vienen acumulados en el año; los saldos, a fin de mes. Millones de pesos.
+BANCOS = {
+    "BBCI": "BCI", "BBIC": "Bice", "BBTG": "BTG Pactual", "BCC": "China Construction Bank", "BCHI": "Bank of China",
+    "BCON": "Consorcio", "BDCH": "Banco de Chile", "BEST": "BancoEstado", "BFAL": "Falabella", "BHS": "HSBC",
+    "BINT": "Internacional", "BIYC": "Itaú", "BJPM": "JP Morgan", "BRIP": "Ripley", "BSAN": "Santander",
+    "BSCO": "Scotiabank", "BSEC": "Security", "BTAN": "Tanner", "BTPO": "Tenpo", "Z": "Sistema",
+}
+PARTIDAS_BANCOS = {"MIR": "margen_intereses_reajustes", "TAC": "activos", "TPAT": "patrimonio"}
 
 # Rendimientos par del Tesoro de EE.UU. a plazo constante (FRED).
 TESORO_EEUU = {
@@ -83,6 +96,28 @@ def cargar_compensacion_swap(actualizar: bool = False) -> pd.DataFrame:
 
 def cargar_tasas_cortas(actualizar: bool = False) -> pd.DataFrame:
     return cargar_bde("tpm_tib", TASAS_CORTAS, actualizar)
+
+
+def cargar_uf(actualizar: bool = False) -> pd.Series:
+    """UF diaria. El Banco Central la publica hasta el día 9 del mes siguiente, así que incluye fechas futuras."""
+    return cargar_bde("uf", UF_DIARIA, actualizar, fin=date.today() + timedelta(days=45))["uf"]
+
+
+def cargar_precios(actualizar: bool = False) -> pd.DataFrame:
+    """IPC mensual y expectativas de inflación de la encuesta del Banco Central, en porcentaje."""
+    return cargar_bde("precios", PRECIOS, actualizar)
+
+
+def cargar_bancos(partida: str, actualizar: bool = False) -> pd.DataFrame:
+    """Una partida de los estados financieros por banco: margen_intereses_reajustes, activos o patrimonio.
+
+    Devuelve una columna por banco, más el total del sistema, en millones de pesos.
+    """
+    codigos_partida = {nombre: codigo for codigo, nombre in PARTIDAS_BANCOS.items()}
+    if partida not in codigos_partida:
+        raise ValueError(f"Partida desconocida: {partida}. Opciones: {list(codigos_partida)}")
+    codigos = {f"F022.{codigos_partida[partida]}.STO.Z.{banco}.CLP.M": nombre for banco, nombre in BANCOS.items()}
+    return cargar_bde(f"bancos_{partida}", codigos, actualizar)
 
 
 def cargar_tesoro_eeuu(actualizar: bool = False) -> pd.DataFrame:

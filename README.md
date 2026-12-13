@@ -10,7 +10,7 @@ El hilo conductor es una cartera de tesorería: primero la curva con que se valo
 |---|---|---|---|
 | 01 | [Curvas de descuento en pesos, UF y dólares](01_curvas/01_curvas_de_descuento.ipynb) | Listo | ¿Con qué curva se valoriza y cuánto cambia el valor según cómo se construya? |
 | 02 | [Inflación implícita y descalce en UF](02_inflacion/01_inflacion_y_descalce_uf.ipynb) | Listo | ¿Cuánta inflación descuenta el mercado y cuánto gana o pierde un banco por su posición en UF? |
-| 03 | Valorización de la cartera y explicación del resultado | Planificado | ¿Por qué la cartera de tesorería ganó o perdió hoy? |
+| 03 | [Valorización de la cartera y explicación del resultado](03_valorizacion/01_valorizacion_y_resultado.ipynb) | Listo | ¿Por qué la cartera de tesorería ganó o perdió hoy? |
 | 04 | Capital por riesgo de mercado: FRTB estándar frente a ES | Planificado | ¿Cuánto capital consume la cartera de negociación? |
 | 05 | La opción de prepago hipotecario | Planificado | ¿Cuánto vale la opción de prepago que el banco entrega al deudor? |
 | 06 | Liquidez: LCR, NSFR y días de supervivencia | Planificado | ¿Cuántos días resiste un banco una fuga de depósitos? |
@@ -27,15 +27,21 @@ El hilo conductor es una cartera de tesorería: primero la curva con que se valo
 
 ![Posición neta en UF por banco](02_inflacion/figuras/descalce_bancos.png)
 
+**Valorización y explicación del resultado.** Una cartera de tesorería con bonos, swaps, un depósito y un forward de dólar, valorizada cada día durante un año. Las sensibilidades a cada nodo de las curvas explican el resultado con un residuo de 17 millones en el año y pasan la prueba de atribución de FRTB en zona verde. Un modelo de duración paralela queda en zona ámbar, y la gamma diagonal empeora la explicación porque ignora la convexidad cruzada entre la curva y el spread de los bonos.
+
+![Prueba de atribución en la mesa de tasas](03_valorizacion/figuras/atribucion_pla.png)
+
 ## Estructura
 
 ```
 ├── 01_curvas/            curvas de descuento: notebook, figuras y resumen
 ├── 02_inflacion/         inflación implícita y descalce en UF de los bancos
+├── 03_valorizacion/      valorización diaria de una cartera de tesorería y explicación del resultado
 ├── src/cuantbanca/       paquete compartido
 │   ├── calendario.py     feriados de Chile, días hábiles, calendario de pagos, UF diaria e índice cámara
 │   ├── curvas.py         bootstrapping, interpolación, swap cámara, bonos del Tesoro y Nelson-Siegel-Svensson
 │   ├── inflacion.py      compensación inflacionaria, UF forward, flujos mensuales y posición neta en UF
+│   ├── cartera.py        posiciones, mercado, sensibilidades, hessiano, explicación diaria y prueba de atribución
 │   └── datos.py          descarga y caché del Banco Central, FRED y la Reserva Federal
 ├── tests/                pruebas contra QuantLib, el Banco Central y la Reserva Federal
 └── datos/                datos públicos en caché para reproducir los resultados
@@ -68,7 +74,7 @@ QuantLib se usa solo como referencia en las pruebas y en la validación del note
 
 ## Fuentes de datos
 
-- **Base de Datos Estadísticos del Banco Central de Chile.** Tasas swap promedio cámara en pesos y en UF, compensación inflacionaria forward, TPM, tasa interbancaria, UF diaria, IPC, Encuesta de Expectativas Económicas y estados financieros mensuales por banco con datos de la CMF.
+- **Base de Datos Estadísticos del Banco Central de Chile.** Tasas swap promedio cámara en pesos y en UF, compensación inflacionaria forward, TPM, tasa interbancaria, UF diaria, IPC, Encuesta de Expectativas Económicas, dólar observado, tasas de mercado secundario de bonos en pesos y en UF, y estados financieros mensuales por banco con datos de la CMF.
 - **FRED.** Rendimientos par a plazo constante del Tesoro de EE.UU., de la Reserva Federal de St. Louis.
 - **Reserva Federal.** Curva Svensson del Tesoro de Gürkaynak, Sack y Wright, publicada por su equipo de investigación.
 - **Convenciones de mercado.** Fichas de swaps latinoamericanos de [CME](https://www.cmegroup.com/clearing/files/latin-american-swaps-detail.pdf) y manual de mercados emergentes de [Citi](https://citibank.com/icg/sa/flippingbook/2023/Emerging-Markets-Rates-and-Currencies-Handbook-2023/193).

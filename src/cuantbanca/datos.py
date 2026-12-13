@@ -39,6 +39,11 @@ COMPENSACION_SWAP = {
 }
 TASAS_CORTAS = {"F022.TPM.TIN.D001.NO.Z.D": "tpm", "F022.TIB.TIP.D001.NO.Z.D": "tib"}
 UF_DIARIA = {"F073.UFF.PRE.Z.D": "uf"}
+DOLAR = {"F073.TCO.PRE.Z.D": "dolar"}
+# Tasas de mercado secundario de bonos del Banco Central y la Tesorería, base 365 compuesta anual.
+BONOS_PESOS = {"F022.BCLP.TIS.AN02.NO.Z.D": "2a", "F022.BCLP.TIS.AN05.NO.Z.D": "5a", "F022.BCLP.TIS.AN10.NO.Z.D": "10a"}
+BONOS_UF = {"F022.BUF.TIS.AN02.UF.Z.D": "2a", "F022.BUF.TIS.AN05.UF.Z.D": "5a", "F022.BUF.TIS.AN10.UF.Z.D": "10a",
+            "F022.BUF.TIS.AN20.UF.Z.D": "20a", "F022.BUF.TIS.AN30.UF.Z.D": "30a"}
 # IPC mensual y mediana de la Encuesta de Expectativas Económicas (inflación a 12 meses en 11 y 23 meses).
 PRECIOS = {"F074.IPC.VAR.Z.Z.C.M": "ipc_mensual", "F089.IPC.V12.14.M": "eee_11m", "F089.IPC.V12.15.M": "eee_23m"}
 
@@ -101,6 +106,21 @@ def cargar_tasas_cortas(actualizar: bool = False) -> pd.DataFrame:
 def cargar_uf(actualizar: bool = False) -> pd.Series:
     """UF diaria. El Banco Central la publica hasta el día 9 del mes siguiente, así que incluye fechas futuras."""
     return cargar_bde("uf", UF_DIARIA, actualizar, fin=date.today() + timedelta(days=45))["uf"]
+
+
+def cargar_dolar(actualizar: bool = False) -> pd.Series:
+    """Dólar observado, en pesos por dólar."""
+    return cargar_bde("dolar", DOLAR, actualizar)["dolar"]
+
+
+def cargar_bonos_pesos(actualizar: bool = False) -> pd.DataFrame:
+    """Tasas de mercado secundario de bonos en pesos (BCP y BTP), en porcentaje."""
+    return cargar_bde("bonos_pesos", BONOS_PESOS, actualizar)
+
+
+def cargar_bonos_uf(actualizar: bool = False) -> pd.DataFrame:
+    """Tasas de mercado secundario de bonos en UF (BCU y BTU), en porcentaje."""
+    return cargar_bde("bonos_uf", BONOS_UF, actualizar)
 
 
 def cargar_precios(actualizar: bool = False) -> pd.DataFrame:

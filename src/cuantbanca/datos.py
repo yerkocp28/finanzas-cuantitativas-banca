@@ -40,6 +40,10 @@ COMPENSACION_SWAP = {
 TASAS_CORTAS = {"F022.TPM.TIN.D001.NO.Z.D": "tpm", "F022.TIB.TIP.D001.NO.Z.D": "tib"}
 UF_DIARIA = {"F073.UFF.PRE.Z.D": "uf"}
 DOLAR = {"F073.TCO.PRE.Z.D": "dolar"}
+# Precio internacional del cobre refinado, en dólares por libra. La serie diaria parte en octubre de 2012;
+# la mensual, un promedio del mes, tiene toda la historia.
+COBRE = {"F019.PPB.PRE.100.D": "cobre"}
+COBRE_MENSUAL = {"F019.PPB.PRE.40.M": "cobre"}
 # Tasas de mercado secundario de bonos del Banco Central y la Tesorería, base 365 compuesta anual.
 BONOS_PESOS = {"F022.BCLP.TIS.AN02.NO.Z.D": "2a", "F022.BCLP.TIS.AN05.NO.Z.D": "5a", "F022.BCLP.TIS.AN10.NO.Z.D": "10a"}
 BONOS_UF = {"F022.BUF.TIS.AN02.UF.Z.D": "2a", "F022.BUF.TIS.AN05.UF.Z.D": "5a", "F022.BUF.TIS.AN10.UF.Z.D": "10a",
@@ -111,6 +115,16 @@ def cargar_uf(actualizar: bool = False) -> pd.Series:
 def cargar_dolar(actualizar: bool = False) -> pd.Series:
     """Dólar observado, en pesos por dólar."""
     return cargar_bde("dolar", DOLAR, actualizar)["dolar"]
+
+
+def cargar_cobre(actualizar: bool = False) -> pd.Series:
+    """Precio del cobre refinado en dólares por libra, diario."""
+    return cargar_bde("cobre", COBRE, actualizar)["cobre"]
+
+
+def cargar_cobre_mensual(actualizar: bool = False) -> pd.Series:
+    """Precio promedio mensual del cobre refinado en dólares por libra, fechado el primer día del mes."""
+    return cargar_bde("cobre_mensual", COBRE_MENSUAL, actualizar)["cobre"]
 
 
 def cargar_bonos_pesos(actualizar: bool = False) -> pd.DataFrame:

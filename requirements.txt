@@ -4,6 +4,7 @@ scipy>=1.13
 matplotlib>=3.10
 requests>=2.32
 statsmodels>=0.15
+arch>=7.0
 holidays>=0.110
 pytest>=8.0
 jupyter>=1.0

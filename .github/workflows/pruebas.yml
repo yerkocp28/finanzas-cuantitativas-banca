@@ -26,4 +26,4 @@ jobs:
         run: |
           jupyter nbconvert --to notebook --execute --output-dir /tmp/notebooks \
             --ExecutePreprocessor.timeout=1800 01_curvas/*.ipynb 02_inflacion/*.ipynb 03_valorizacion/*.ipynb \
-            04_econometria/*.ipynb
+            04_econometria/*.ipynb 05_capital/*.ipynb

@@ -8,6 +8,9 @@ Una posición se compone de patas:
   misma curva proyecta y descuenta, vale su nocional multiplicado por la
   capitalización del índice cámara desde el último pago. Por eso no tiene
   sensibilidad a la curva: su resultado es devengo puro.
+- Una **pata de opción** es una opción europea sobre el dólar, valorizada con
+  Garman-Kohlhagen con las curvas en pesos y en dólares y la volatilidad del
+  mercado.
 
 El mercado de un día reúne las curvas, los spreads de los bonos, la UF, el dólar
 y el índice cámara. Los factores de riesgo son la tasa cero de cada nodo de cada
@@ -45,8 +48,11 @@ class Mercado:
     """Estado del mercado en una fecha de valorización.
 
     ``curvas`` y ``nodos`` van por moneda (CLP, UF, USD); ``nodos`` nombra los
-    plazos de cada curva. ``spreads`` son spreads continuos en decimales. ``uf`` y
-    ``dolar`` están en pesos, e ``icp`` es la serie del índice cámara.
+    plazos de cada curva. ``spreads`` son spreads continuos en decimales; un spread
+    también puede ser una función del plazo en años, para desplazarlo por tramos.
+    ``uf`` y ``dolar`` están en pesos, e ``icp`` es la serie del índice cámara.
+    ``volatilidad`` es la volatilidad implícita anual del dólar, solo necesaria si
+    la cartera tiene opciones.
     """
 
     fecha: date
@@ -56,6 +62,7 @@ class Mercado:
     uf: float
     dolar: float
     icp: pd.Series
+    volatilidad: float | None = None
 
     def conversion(self, moneda: str) -> float:
         return {"CLP": 1.0, "UF": self.uf, "USD": self.dolar}[moneda]
@@ -64,17 +71,18 @@ class Mercado:
         return float(self.icp.asof(pd.Timestamp(fecha)))
 
     def factores(self) -> list[tuple]:
-        """Factores de riesgo: (curva, moneda, nodo), (spread, nombre) y (dolar,)."""
+        """Factores de riesgo: (curva, moneda, nodo), (spread, nombre), (dolar,) y, si hay, (volatilidad,)."""
         lista = [("curva", moneda, k) for moneda in self.curvas for k in range(len(self.curvas[moneda].tiempos))]
         lista += [("spread", nombre) for nombre in self.spreads]
-        return lista + [("dolar",)]
+        lista.append(("dolar",))
+        return lista + ([("volatilidad",)] if self.volatilidad is not None else [])
 
     def nombre_factor(self, factor: tuple) -> str:
         if factor[0] == "curva":
             return f"{factor[1]} {self.nodos[factor[1]][factor[2]]}"
         if factor[0] == "spread":
             return f"spread {factor[1]}"
-        return "dólar"
+        return "volatilidad" if factor[0] == "volatilidad" else "dólar"
 
     def desplazar(self, factor: tuple, cantidad: float) -> "Mercado":
         """El mismo mercado con un factor movido: tasas y spreads en decimales, dólar en pesos."""
@@ -88,6 +96,8 @@ class Mercado:
             return replace(self, spreads={**self.spreads, factor[1]: self.spreads[factor[1]] + cantidad})
         if factor[0] == "dolar":
             return replace(self, dolar=self.dolar + cantidad)
+        if factor[0] == "volatilidad":
+            return replace(self, volatilidad=self.volatilidad + cantidad)
         raise ValueError(f"Factor desconocido: {factor}")
 
 
@@ -117,7 +127,9 @@ class PataFija:
             return 0.0
         descuento = np.asarray(mercado.curvas[self.moneda].factor(tiempos))
         if self.spread:
-            descuento = descuento * np.exp(-mercado.spreads[self.spread] * tiempos)
+            spread = mercado.spreads[self.spread]
+            spread = spread(tiempos) if callable(spread) else spread
+            descuento = descuento * np.exp(-spread * tiempos)
         return float(np.dot(montos, descuento))
 
     def valor(self, mercado: Mercado) -> float:
@@ -157,6 +169,44 @@ class PataCamara:
                 if k == len(self.fechas) - 1:
                     total += self.nocional
         return total
+
+
+@dataclass(frozen=True)
+class PataOpcionDolar:
+    """Opción europea sobre el dólar, compensada en pesos al vencimiento, valorizada con Garman-Kohlhagen.
+
+    ``nocional_usd`` en millones de dólares, positivo si el banco compra la opción
+    y negativo si la vende. ``precio_ejercicio`` en pesos por dólar. El forward
+    sale de las curvas en pesos y en dólares, y la volatilidad, del mercado.
+    """
+
+    vencimiento: date
+    precio_ejercicio: float
+    nocional_usd: float
+    tipo: str = "call"
+
+    def valor_unitario(self, mercado: Mercado) -> float:
+        """Valor en pesos de la opción sobre un dólar."""
+        plazo = (self.vencimiento - mercado.fecha).days / 365
+        if plazo <= 0:
+            return 0.0
+        descuento_pesos = mercado.curvas["CLP"].factor(plazo)
+        forward = mercado.dolar * mercado.curvas["USD"].factor(plazo) / descuento_pesos
+        desviacion = mercado.volatilidad * np.sqrt(plazo)
+        d1 = (np.log(forward / self.precio_ejercicio) + desviacion ** 2 / 2) / desviacion
+        d2 = d1 - desviacion
+        if self.tipo == "call":
+            return float(descuento_pesos * (forward * stats.norm.cdf(d1) - self.precio_ejercicio * stats.norm.cdf(d2)))
+        return float(descuento_pesos * (self.precio_ejercicio * stats.norm.cdf(-d2) - forward * stats.norm.cdf(-d1)))
+
+    def valor(self, mercado: Mercado) -> float:
+        return self.nocional_usd * self.valor_unitario(mercado)
+
+    def pagado(self, desde, hasta, mercado: Mercado) -> float:
+        if not (_a_fecha(desde) < self.vencimiento <= _a_fecha(hasta)):
+            return 0.0
+        diferencia = mercado.dolar - self.precio_ejercicio
+        return self.nocional_usd * max(diferencia if self.tipo == "call" else -diferencia, 0.0)
 
 
 @dataclass(frozen=True)
@@ -215,6 +265,14 @@ def forward_dolar(nombre: str, inicio, meses: int, precio: float, nocional_usd: 
     pesos = PataFija((vencimiento,), (signo * nocional_usd * precio,), "CLP")
     dolares = PataFija((vencimiento,), (-signo * nocional_usd,), "USD")
     return Posicion(nombre, (pesos, dolares))
+
+
+def opcion_dolar(nombre: str, inicio, meses: int, precio_ejercicio: float, nocional_usd: float, tipo: str = "call",
+                 compra: bool = False) -> Posicion:
+    """Opción europea de dólar compensada en pesos. Por defecto el banco la vende, como a un importador que se cubre."""
+    vencimiento = ajustar(sumar_meses(_a_fecha(inicio), meses))
+    signo = 1.0 if compra else -1.0
+    return Posicion(nombre, (PataOpcionDolar(vencimiento, precio_ejercicio, signo * nocional_usd, tipo),))
 
 
 # --- Construcción del mercado ---------------------------------------------------------

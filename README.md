@@ -12,7 +12,7 @@ El hilo conductor es una cartera de tesorería: primero la curva con que se valo
 | 02 | [Inflación implícita y descalce en UF](02_inflacion/01_inflacion_y_descalce_uf.ipynb) | Listo | ¿Cuánta inflación descuenta el mercado y cuánto gana o pierde un banco por su posición en UF? |
 | 03 | [Valorización de la cartera y explicación del resultado](03_valorizacion/01_valorizacion_y_resultado.ipynb) | Listo | ¿Por qué la cartera de tesorería ganó o perdió hoy? |
 | 04 | [Econometría de mercado: VAR estructural, VECM y GARCH](04_econometria/README.md) | Listo | ¿Cómo se transmiten los shocks de la TPM y del Tesoro a la curva y al peso, y cómo cambia su riesgo conjunto? |
-| 05 | Capital por riesgo de mercado: FRTB estándar frente a ES | Planificado | ¿Cuánto capital consume la cartera de negociación? |
+| 05 | [Capital por riesgo de mercado: norma chilena, FRTB estándar y ES](05_capital/README.md) | Listo | ¿Cuánto capital consume la cartera de negociación, y cuánto cambiaría con FRTB? |
 | 06 | La opción de prepago hipotecario | Planificado | ¿Cuánto vale la opción de prepago que el banco entrega al deudor? |
 | 07 | Liquidez: LCR, NSFR y días de supervivencia | Planificado | ¿Cuántos días resiste un banco una fuga de depósitos? |
 | 08 | Probabilidad de incumplimiento implícita en las acciones de los bancos | Planificado | ¿Qué riesgo de crédito implican los precios de mercado? |
@@ -40,6 +40,13 @@ El hilo conductor es una cartera de tesorería: primero la curva con que se valo
 
 ![Correlaciones dinámicas entre el dólar, el cobre y las tasas](04_econometria/figuras/garch_correlaciones.png)
 
+**Capital por riesgo de mercado.** Dos notebooks:
+
+- **Norma chilena frente al FRTB estándar.** El cálculo del Capítulo 21-7 de la CMF reproduce los ejemplos resueltos del regulador. Con el método estándar de FRTB, la cartera de tesorería necesitaría 2,5 veces el capital actual: la brecha está en el spread y el incumplimiento de los bonos del Fisco, que la norma chilena no cobra, y en el ponderador del dólar. Un flujo en UF a 10 años consumiría casi cuatro veces más.
+- **Expected Shortfall de modelos internos.** El período de estrés de la cartera es local, de octubre de 2021 a octubre de 2022, y no la crisis de 2008. Calibrado a ese año y con el multiplicador, el modelo interno pidió más capital que el estándar en 99% de los meses desde 2010.
+
+![Capital por norma y por clase de riesgo](05_capital/figuras/capital_comparacion.png)
+
 ## Estructura
 
 ```
@@ -47,15 +54,17 @@ El hilo conductor es una cartera de tesorería: primero la curva con que se valo
 ├── 02_inflacion/         inflación implícita y descalce en UF de los bancos
 ├── 03_valorizacion/      valorización diaria de una cartera de tesorería y explicación del resultado
 ├── 04_econometria/       VAR estructural, VECM de la curva y GARCH con correlación dinámica
+├── 05_capital/           capital por riesgo de mercado: norma chilena, FRTB estándar y Expected Shortfall
 ├── src/cuantbanca/       paquete compartido
 │   ├── calendario.py     feriados de Chile, días hábiles, calendario de pagos, UF diaria e índice cámara
 │   ├── curvas.py         bootstrapping, interpolación, swap cámara, bonos del Tesoro y Nelson-Siegel-Svensson
 │   ├── inflacion.py      compensación inflacionaria, UF forward, flujos mensuales y posición neta en UF
-│   ├── cartera.py        posiciones, mercado, sensibilidades, hessiano, explicación diaria y prueba de atribución
+│   ├── cartera.py        posiciones, opciones de dólar, mercado, sensibilidades, explicación diaria y prueba de atribución
 │   ├── econometria.py    VAR estructural, restricciones de signo, Johansen, DCC y VaR de cartera
+│   ├── capital.py        norma de la CMF, FRTB estándar, Expected Shortfall y motor de escenarios históricos
 │   └── datos.py          descarga y caché del Banco Central, FRED y la Reserva Federal
 ├── tests/                pruebas contra QuantLib, el Banco Central y la Reserva Federal
-└── datos/                datos públicos en caché para reproducir los resultados
+└── datos/                datos públicos en caché y curvas cero diarias derivadas, para reproducir los resultados
 ```
 
 ## Cómo reproducir
@@ -82,6 +91,7 @@ Cada pieza se compara con una referencia que no comparte código con este reposi
 - **Data_Science_Aplicado.** Con flujos en los nodos, el bootstrapping coincide con `bootstrap_par` del paquete `dsaplicado`.
 - **statsmodels y arch.** Las respuestas al impulso, la descomposición de varianza y el procedimiento de Johansen coinciden con statsmodels, y la recursión GARCH coincide con `arch`.
 - **Tablas publicadas y datos simulados.** Los valores críticos simulados de la prueba de Johansen reproducen la tabla de MacKinnon, Haug y Michelis (1999). El DCC recupera sus parámetros en datos simulados, y el VaR fuera de muestra no cambia si se altera el dato del mismo día.
+- **CMF y Comité de Basilea.** El cálculo del capital por la norma chilena reproduce los dos ejemplos resueltos del informe normativo de la Circular 2.378 de la CMF. Las correlaciones de FRTB reproducen la tabla 2 de MAR21. El motor de escenarios coincide con la revaluación completa de la cartera, y la opción de dólar cumple la paridad put-call.
 
 QuantLib se usa solo como referencia en las pruebas y en la validación del notebook. Los cálculos son propios, salvo la estimación base de los VAR, VECM y GARCH, que usa statsmodels y arch.
 
@@ -90,6 +100,7 @@ QuantLib se usa solo como referencia en las pruebas y en la validación del note
 - **Base de Datos Estadísticos del Banco Central de Chile.** Tasas swap promedio cámara en pesos y en UF, compensación inflacionaria forward, TPM, tasa interbancaria, UF diaria, IPC, Encuesta de Expectativas Económicas, dólar observado, precio del cobre, tasas de mercado secundario de bonos en pesos y en UF, y estados financieros mensuales por banco con datos de la CMF.
 - **FRED.** Rendimientos par a plazo constante del Tesoro de EE.UU., de la Reserva Federal de St. Louis.
 - **Reserva Federal.** Curva Svensson del Tesoro de Gürkaynak, Sack y Wright, publicada por su equipo de investigación.
+- **Normas de capital.** [Capítulo 21-7 de la RAN de la CMF](https://www.cmfchile.cl/portal/normativa/624/articles-38827_doc_pdf.pdf), actualizado por la [Circular 2.378 de 2026](https://www.cmfchile.cl/normativa/cir_2378_2026.pdf), y [capítulos MAR del marco de Basilea](https://www.bis.org/committees/bcbs/basel-framework/standard/mar?allChapters=true) (MAR21 a MAR23, MAR32, MAR33 y MAR40).
 - **Convenciones de mercado.** Fichas de swaps latinoamericanos de [CME](https://www.cmegroup.com/clearing/files/latin-american-swaps-detail.pdf) y manual de mercados emergentes de [Citi](https://citibank.com/icg/sa/flippingbook/2023/Emerging-Markets-Rates-and-Currencies-Handbook-2023/193).
 
 ## Relación con otros repositorios
